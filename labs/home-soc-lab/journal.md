@@ -2,6 +2,21 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-28 (late night, part 2): Fine-tuning scripts written
+
+**Goal:** have everything ready to train the one model as soon as the laptop is free.
+
+**What was built**
+- `finetune.py`: LoRA fine-tuning of Qwen2.5-1.5B-Instruct. The loss counts only the assistant's JSON answer, not the question. It evaluates on the validation set each epoch and keeps the best adapter in `model/my_ai_lora/`. It uses bf16 when the GPU supports it, gradient checkpointing and a small batch to stay inside 8 GB. A `--smoke` flag runs a tiny test first.
+- `evaluate.py`: runs the model on the held-out test examples and reports valid-JSON rate and how often verdict, category and the human-review flag match the reference. `--base` gives the untuned baseline for a before/after comparison.
+- `docs/FINETUNE.md`: step-by-step Windows instructions and a troubleshooting table.
+
+**Checked here:** both scripts compile, and the answer-only masking was tested with a stand-in tokenizer. **Not yet checked:** the real run. This workspace has no GPU and cannot reach Hugging Face, so the first real test happens on the laptop.
+
+**Decision:** `train.py` stays only as a small helper (its baseline score is one line in the model's input). The single model is the fine-tuned one.
+
+**Next:** run `nvidia-smi`, install CUDA PyTorch, run the smoke test, then the real training and evaluation.
+
 ## 2026-11-28 (end of day): Checking that Suricata can raise alerts
 
 **Goal:** find out why Suricata had logged zero alerts, before generating attack data.
