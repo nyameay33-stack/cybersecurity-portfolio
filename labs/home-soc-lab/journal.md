@@ -2,7 +2,33 @@
 
 How the lab itself was built is in [README.md](README.md). This journal covers the AI project that sits on top of it.
 
-## 2026-11-28: Project start
+## 2026-11-28 (evening): Full Wazuh export, labeling and first baseline
+
+### What I did
+1. Exported all alerts from the Wazuh dashboard (Threat Hunting > Events, last 90 days): **1,065 alerts** from 30 Oct to 28 Nov, from two agents (`ubuntu-soc-server` and `kali-soc-agent`).
+2. Wrote `build_baseline.py`. It auto-labels every alert into a category (rule-based, so a person can review it), counts alerts per agent per 10-minute window, and trains an **Isolation Forest** so unusual windows stand out.
+3. Generated [BASELINE_FINDINGS.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/BASELINE_FINDINGS.md) from the data.
+
+### Findings
+- 44% of alerts are **config assessment** (Wazuh SCA, CIS benchmark checks), 24% are **package changes** (dpkg), 16% are login sessions opening and closing. Together that is most of the noise in a quiet lab.
+- **52 authentication failures** in total. The most in any 10-minute window was 7, so no brute-force pattern.
+- **0 alerts at level 12 or above.** Two level 8 alerts: a new user and a new group on 30 Oct (rules 5901 and 5902).
+- The model flagged 4 of 63 windows as unusual. All 4 were bursts of benign activity: the first configuration scan on each agent (30 Oct) and a package installation burst (21 Nov). Causes: the initial Wazuh install and agent enrollment (30 Oct), and the **Suricata installation** on the Ubuntu server (21 Nov: 201 package alerts in one 10-minute window).
+
+### Lessons learned
+- **Unusual is not the same as malicious.** An anomaly model only knows what is normal for this lab. Every flag needs an analyst to check it. This is why the project keeps a human in the loop.
+- Auto-labeling by rule ID is a good first pass, but a model trained on those labels only learns the rules. The real value comes from patterns across time, such as many failures in a short window.
+- This data has no attacks in it yet, so the next step is to create labeled attacks in the lab.
+
+### Next steps
+- [ ] Generate labeled attack data from Kali against my own lab (SSH brute force, port scan) and check which alerts appear
+- [ ] Add Suricata `eve.json` alerts to the same pipeline
+- [ ] Add features that matter for attacks: failed logins per user per minute, new source IPs, commands run as root
+- [ ] Phishing and smishing detector using public datasets
+
+---
+
+## 2026-11-28 (morning): Project start
 
 ### What I did
 1. **Stage 1: first AI model.** Trained a tiny text classifier on 32 example sentences using scikit-learn

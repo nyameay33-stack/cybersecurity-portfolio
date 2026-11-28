@@ -33,6 +33,7 @@ Still to document: add a network diagram (draw.io) showing how the machines conn
 
 ## 4. Suricata (network monitoring)
 - Monitors my own network.
+- Installed on `ubuntu-soc-server` on 21 Nov 2026. Wazuh recorded the installation as a burst of 201 package alerts in 10 minutes.
 - Still to document: where it is installed, which network interface it watches, rule set used, and where its alerts go (`eve.json`).
 
 ## 5. Kali Linux
