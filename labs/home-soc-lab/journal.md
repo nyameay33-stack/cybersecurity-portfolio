@@ -2,6 +2,32 @@
 
 How the lab itself was built is in [README.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-28 (late night): Fine-tuning plan and first dataset
+
+### Decision
+Fine-tune a small open language model as **the one model**. Chosen base: **Qwen2.5-1.5B-Instruct** (Apache 2.0 license), trained with **LoRA** so it fits my laptop.
+
+### Hardware check
+- Laptop: NVIDIA GeForce RTX with **8 GB dedicated GPU memory**, 31 GB RAM, AMD CPU with 8 cores and 16 threads.
+- 8 GB is enough for LoRA on a 1.5B model. Training runs locally. I close the VirtualBox VMs first, because they were using 87% of RAM.
+- The cloud workspace has no GPU and cannot download models, so it only prepares data and code.
+
+### What I built
+- `make_dataset.py` turns my Wazuh alerts into **186 training examples** (143 train, 20 validation, 23 test). Details and weaknesses are in [DATASET.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/DATASET.md).
+
+### Lessons learned
+- A small dataset teaches format, not judgment. Real attack data from Kali is the next priority.
+- Synthetic examples are useful placeholders, but test results must be judged on real examples first.
+
+### Next steps
+- [ ] Write the LoRA training script and run it locally
+- [ ] Measure it on the held-out real test examples, and keep a record of wrong answers
+- [ ] Generate real labeled attacks from Kali and add them to the dataset
+- [ ] Add real Suricata `eve.json` alerts
+- [ ] Merge the training into `train.py` so there is still one model and one command
+
+---
+
 ## 2026-11-28 (night): One model, one training script
 
 ### Decision
