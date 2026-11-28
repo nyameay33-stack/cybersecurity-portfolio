@@ -44,7 +44,7 @@ Still to document: add a network diagram (draw.io) showing how the machines conn
 | Ran `sudo` on the Ubuntu server | Rule 5402, Successful sudo to ROOT (MITRE T1548.003) |
 | Typed a wrong password | Rules 5503 and 2501, failed login |
 | Logged in over SSH | Rule 5715, sshd authentication success |
-| TODO: add Suricata and Splunk tests | |
+| Suricata and Splunk tests | Still to document |
 
 ## 7. Problems and fixes
 See the troubleshooting table in [journal.md](journal.md).
