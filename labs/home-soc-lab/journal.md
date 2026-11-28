@@ -2,18 +2,36 @@
 
 How the lab itself was built is in [README.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-28 (night): One model, one training script
+
+### Decision
+Keep **one** model, not two. The tiny chatbot from the first lesson (32 example sentences) did its job: it taught me the *add examples, retrain, test* loop. It is now retired (still in the Git history). The project has one trained model, `model/my_ai.joblib`, and one command to train it: `py train.py`.
+
+### What changed
+- `train.py` is the only training entry point. It reads the Wazuh export, labels the alerts, and trains the model.
+- `features.py` holds the shared labeling and windowing code. `score.py` runs the saved model on a new export without retraining.
+- Removed the old intent chatbot (`chat.py`, `training_data.csv`) and the separate `build_baseline.py`.
+
+### Why
+Two models means two things to train, test, document and deploy. One model keeps the project simple and is easier to move to my own server and put behind an API later. As new labeled data arrives (attacks from Kali, Suricata alerts), it gets retrained in the same place.
+
+### Honest limit
+Different data types (log alerts, network flows, phishing text) usually need different feature code. The plan is one model and one training command, with the feature code growing inside it. If a data type ever needs its own model, I will document why.
+
+---
+
 ## 2026-11-28 (evening): Full Wazuh export, labeling and first baseline
 
 ### What I did
 1. Exported all alerts from the Wazuh dashboard (Threat Hunting > Events, last 90 days): **1,065 alerts** from 30 Oct to 28 Nov, from two agents (`ubuntu-soc-server` and `kali-soc-agent`).
-2. Wrote `build_baseline.py`. It auto-labels every alert into a category (rule-based, so a person can review it), counts alerts per agent per 10-minute window, and trains an **Isolation Forest** so unusual windows stand out.
+2. Wrote the training script. It auto-labels every alert into a category (rule-based, so a person can review it), counts alerts per agent per 10-minute window, and trains an **Isolation Forest** so unusual windows stand out.
 3. Generated [BASELINE_FINDINGS.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/BASELINE_FINDINGS.md) from the data.
 
 ### Findings
 - 44% of alerts are **config assessment** (Wazuh SCA, CIS benchmark checks), 24% are **package changes** (dpkg), 16% are login sessions opening and closing. Together that is most of the noise in a quiet lab.
 - **52 authentication failures** in total. The most in any 10-minute window was 7, so no brute-force pattern.
 - **0 alerts at level 12 or above.** Two level 8 alerts: a new user and a new group on 30 Oct (rules 5901 and 5902).
-- The model flagged 4 of 63 windows as unusual. All 4 were bursts of benign activity: the first configuration scan on each agent (30 Oct) and a package installation burst (21 Nov). Causes: the initial Wazuh install and agent enrollment (30 Oct), and the **Suricata installation** on the Ubuntu server (21 Nov: 201 package alerts in one 10-minute window).
+- The model flagged 4 of 63 windows as unusual: the first configuration scan on `ubuntu-soc-server` (30 Oct), the Suricata installation (21 Nov, 201 package alerts in 10 minutes), a small burst of session alerts (30 Oct, evening), and **7 failed logins in 10 minutes on 9 Nov**. That last one is the closest thing to an attack pattern in the data, but it is most likely my own wrong passwords during lab setup (to confirm). The first three are benign lab activity.
 
 ### Lessons learned
 - **Unusual is not the same as malicious.** An anomaly model only knows what is normal for this lab. Every flag needs an analyst to check it. This is why the project keeps a human in the loop.
