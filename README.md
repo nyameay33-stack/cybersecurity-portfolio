@@ -20,7 +20,7 @@ Coursera cybersecurity program
 | Project | What it is | Status |
 |---|---|---|
 | [Home SOC Lab](labs/home-soc-lab/README.md) | VirtualBox lab with Wazuh (SIEM), Splunk, Suricata (network monitoring) and Kali, used to see how alerts and monitoring work | Ongoing |
-| Blue Team AI Lab | An AI assistant that helps triage Wazuh, Suricata and Wireshark data and spot phishing. Built on top of the home lab | Ongoing (own repository, link coming) |
+| [Blue Team AI Lab](https://github.com/nyameay33-stack/blue-team-ai-lab) | An AI assistant that helps triage Wazuh, Suricata and Wireshark data and spot phishing. Built on top of the home lab | Ongoing |
 
 Every project and every bit of progress is documented as I go. See the [lab journal](labs/home-soc-lab/journal.md).
 
