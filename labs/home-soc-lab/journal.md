@@ -1,6 +1,27 @@
 # Lab Journal
 
-How the lab itself was built is in [README.md](README.md). This journal covers the AI project that sits on top of it.
+How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
+
+## 2026-11-28 (end of day): Checking that Suricata can raise alerts
+
+**Goal:** find out why Suricata had logged zero alerts, before generating attack data.
+
+**What I checked on the Ubuntu server**
+- Network adapters: `enp0s3` is NAT (10.0.2.15) and `enp0s8` is host-only (192.168.56.10). Suricata watches `enp0s8`, so SSH over the NAT adapter is not seen by it.
+- Rules: `/var/lib/suricata/rules/suricata.rules` is about 46 MB.
+- Startup log: "53530 rules successfully loaded, 0 rules failed" (latest load 28 Nov 16:30). One old error from 21 Nov (thread failed to start) came from before it was pointed at the right adapter.
+
+**Conclusion:** Suricata is healthy. Zero alerts means the traffic on the host-only network has been benign, not that detection is broken.
+
+**Test planned for next session (own lab only)**
+1. Ubuntu: `sudo tail -f /var/log/suricata/fast.log`
+2. Kali: `ip -br a` (confirm a 192.168.56.x address), then `nmap -sS -p 1-1000 192.168.56.10` and `nmap -sV -A 192.168.56.10`
+3. Save the resulting alerts as the first labeled attack data (label: port scan) and replace the guessed Suricata format in the dataset with the real one.
+
+**Still open**
+- [ ] Kali scan results and screenshots
+- [ ] `nvidia-smi` output, then write the LoRA training script
+- [ ] Confirm whether the 9 Nov failed logins (7 in 10 minutes) were my own wrong passwords
 
 ## 2026-11-28 (late night): Fine-tuning plan and first dataset
 
