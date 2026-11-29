@@ -2,6 +2,32 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (morning): Updates, first Kali scan and getting Suricata to alert
+
+**1. Updated both VMs.** Took VirtualBox snapshots first (`before-update-29nov`). Wazuh packages were put on hold (`apt-mark hold`) so an upgrade cannot break the version match between manager, indexer, dashboard and filebeat.
+- Ubuntu: already fully up to date. Updated the Suricata rules with `suricata-update`, restarted Suricata, status `active (running)`.
+- Kali: `apt full-upgrade` downloaded 171 MB. A few files failed with `403 Forbidden` from two mirror servers (a mirror problem, not a Kali problem). Fixed by rerunning `apt update` and `full-upgrade --fix-missing`, then rebooted.
+
+**2. Network check.** Kali has `eth0` 10.0.2.15 (NAT) and `eth1` 192.168.56.101 (host-only, same network as Ubuntu's `enp0s8`). Kali's clock is on UTC-5, so its timestamps differ from the other machines. To fix so timelines line up.
+
+**3. First scan from Kali against my own lab:** `nmap -sS -p 1-1000 192.168.56.10`. Result: port 22 (SSH) and 443 (Wazuh dashboard) open, 998 closed. Suricata logged flow records for it (`src_ip 192.168.56.101`) but **raised no alert**.
+
+**4. Finding: why no alert.**
+- `HOME_NET` was `[192.168.0.0/16,10.0.0.0/8,172.16.0.0/12]` and `EXTERNAL_NET` was `!$HOME_NET`. Kali is inside `HOME_NET`, so rules that expect an outside attacker skip it.
+- Changed `EXTERNAL_NET` to `"any"` (backup kept as `suricata.yaml.bak`) and restarted. A repeat scan still raised no alert, so the built-in rules do not flag a plain, quick SYN scan.
+- **Lesson:** a working sensor and loaded rules (53,530) do not guarantee detection. Detection depends on the network variables and on which rules match the behaviour.
+
+**5. First real Suricata alerts.** `ET INFO Possible Kali Linux hostname in DHCP Request Packet` (twice, at boot of Kali). Informational and benign: it is my own lab machine announcing its name. Label for the dataset: benign/informational. Good example for teaching the model that not every alert is an attack.
+
+**6. Next step in progress: custom rule.** Writing a local rule that alerts when one source sends 20 or more SYN packets in 5 seconds (`sid:1000001`), loaded from `local.rules`. The rule is saved in the portfolio repo under `labs/home-soc-lab/suricata/local.rules`. Result to be recorded after the test.
+
+**Open**
+- [ ] Result of the custom-rule test
+- [ ] Run `nmap -sV -A` and an SSH password-guessing test, then label the alerts
+- [ ] Set Kali's time zone to match the others
+- [ ] `nvidia-smi` output, then run the fine-tune
+- [ ] Confirm whether the 9 Nov failed logins were my own wrong passwords
+
 ## 2026-11-28 (late night, part 2): Fine-tuning scripts written
 
 **Goal:** have everything ready to train the one model as soon as the laptop is free.
