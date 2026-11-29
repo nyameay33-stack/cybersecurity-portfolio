@@ -1,4 +1,4 @@
-# Custom Suricata rule for my home SOC lab (testing, 29 Nov 2026)
+# Custom Suricata rule for my home SOC lab (tested 29 Nov 2026: alerted on an nmap SYN scan from Kali)
 # Alerts when one source sends 20 or more TCP SYN packets within 5 seconds,
 # which is what a port scan such as `nmap -sS` looks like on the wire.
 # Installed at /var/lib/suricata/rules/local.rules and listed under rule-files in suricata.yaml.

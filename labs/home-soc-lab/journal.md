@@ -19,10 +19,13 @@ How the lab itself was built is in [LAB_SETUP.md](README.md). This journal cover
 
 **5. First real Suricata alerts.** `ET INFO Possible Kali Linux hostname in DHCP Request Packet` (twice, at boot of Kali). Informational and benign: it is my own lab machine announcing its name. Label for the dataset: benign/informational. Good example for teaching the model that not every alert is an attack.
 
-**6. Next step in progress: custom rule.** Writing a local rule that alerts when one source sends 20 or more SYN packets in 5 seconds (`sid:1000001`), loaded from `local.rules`. The rule is saved in the portfolio repo under `labs/home-soc-lab/suricata/local.rules`. Result to be recorded after the test.
+**6. Custom rule works (first detected attack).** Wrote a local rule that alerts when one source sends 20 or more SYN packets within 5 seconds (`sid:1000001`) and loaded it from `local.rules` (Suricata then reported 2 rule files and 53,554 rules, 0 failed). Rescanning from Kali with `nmap -sS -p 1-1000 192.168.56.10` produced the alert **"LAB Possible SYN port scan"** with source 192.168.56.101 at 05:21:57 UTC. This is the first labeled attack in the lab: port scan, source Kali, target the Ubuntu server.
+- **Lesson:** off-the-shelf rules missed a plain SYN scan. Writing a rule for the behaviour I care about fixed it. This is detection engineering, the same work a SOC does when tuning.
+- Rule saved in the portfolio repo: `labs/home-soc-lab/suricata/local.rules`.
 
 **Open**
-- [ ] Result of the custom-rule test
+- [x] Custom-rule test: alert raised on the Kali scan
+- [ ] Save one full alert JSON line (with lab IPs only) so the dataset uses the real Suricata format
 - [ ] Run `nmap -sV -A` and an SSH password-guessing test, then label the alerts
 - [ ] Set Kali's time zone to match the others
 - [ ] `nvidia-smi` output, then run the fine-tune
