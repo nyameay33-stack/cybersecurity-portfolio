@@ -23,9 +23,11 @@ How the lab itself was built is in [LAB_SETUP.md](README.md). This journal cover
 - **Lesson:** off-the-shelf rules missed a plain SYN scan. Writing a rule for the behaviour I care about fixed it. This is detection engineering, the same work a SOC does when tuning.
 - Rule saved in the portfolio repo: `labs/home-soc-lab/suricata/local.rules`.
 
+**7. Dataset version 2.** Copied the real alert to my laptop (`data/raw/scan_alert.json`, lab IPs only) and rebuilt the dataset (188 examples). The Suricata prompt layout now uses the real `eve.json` fields instead of my earlier guess, the synthetic port-scan examples use it too, and two real Suricata alerts were added: the Kali port scan (suspicious, network_scan) and the Kali DHCP hostname alert (normal, informational).
+
 **Open**
 - [x] Custom-rule test: alert raised on the Kali scan
-- [ ] Save one full alert JSON line (with lab IPs only) so the dataset uses the real Suricata format
+- [x] Real alert saved and the dataset uses the real Suricata format
 - [ ] Run `nmap -sV -A` and an SSH password-guessing test, then label the alerts
 - [ ] Set Kali's time zone to match the others
 - [ ] `nvidia-smi` output, then run the fine-tune
