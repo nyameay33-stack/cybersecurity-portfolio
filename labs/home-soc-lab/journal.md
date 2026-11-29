@@ -2,6 +2,28 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (afternoon): First model trained on public + own data
+
+**Training (mixed, still one model):** `py finetune.py --train train.jsonl public_train.jsonl --val val.jsonl public_val.jsonl`. About 1,000 training examples (own 144 + CIC-IDS2017 flows, 80 per attack type, 80 benign), 3 epochs, 21.9 minutes, GPU memory peak 5.1 GB. Train loss 0.0183, validation loss 0.0167. Reports: [EVALUATION_public.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_public.md) and [EVALUATION_own.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_own.md).
+
+| Test set | Verdict | Category | Review flag |
+|---|---|---|---|
+| Own lab (24, same as v1) v1 | 67% | 83% | 79% |
+| Own lab (24) now | **79%** | **96%** | **83%** |
+| Public CIC-IDS2017 (324) | **98%** | 80% | 98% |
+
+**What the public result hides.** 92% of that test set is attacks, so 98% flatters it. Every attack type gets the right verdict (100%), but normal traffic is only **73% correct (19 of 26)**: about 1 in 4 normal flows is wrongly flagged. On a real network, where nearly everything is normal, that would bury the analyst in false alarms. The same weakness shows on my own data: `package_burst_benign` (a harmless software update) is still 0 of 3. The model leans toward "review" when unsure, which is the safe direction for a SOC, but too noisy to use.
+
+**Other findings:**
+- DDoS category was 4% correct because one flow cannot show whether an attack is one machine or many, so it says "dos". This is a labeling problem; DDoS is now merged into the `dos` category.
+- SQL injection category 0%, but only 3 test and 14 training examples, so it means little.
+- Several categories 69-88% (slowloris, web attacks): small mix-ups inside the same family.
+- Blocks of neighbouring flows are near-copies, so these public numbers are still easier than a brand-new network. The honest test is my own lab attacks (Wireshark session at 4 PM).
+
+**Tooling fixes:** `evaluate.py` took almost 2 hours with no output and I could not tell if it was stuck. Rewrote it with batched answers, the adapter merged in, a live progress counter and `--limit`. The full 324-flow test now takes a few minutes.
+
+**Next:** retrain with many more normal-traffic examples (600 training, 300 test) to bring false alarms down, then re-test both sets; then the lab attack session.
+
 ## 2026-11-29 (11:00): CIC-IDS2017 downloaded, converter written
 
 Downloaded `MachineLearningCSV` (8 day-by-day CSV files, about 1 GB, from the official Canadian Institute for Cybersecurity page) to the laptop's Downloads folder. It stays out of the project folder and out of Git. Windows saved it inside a folder named `MachineLearningCSV.md5`; the name is odd but all 8 files are inside, so I skipped the checksum.
@@ -112,7 +134,8 @@ Both losses fell every epoch and validation tracked training, so there is no sig
 - [x] CUDA PyTorch installed, smoke test passed
 - [x] Real fine-tune and before/after evaluation (v1)
 - [x] CIC-IDS2017 downloaded and converter written
-- [ ] Run the converter, train on own + public data, evaluate (public test and own lab attacks separately)
+- [x] Run the converter, train on own + public data, evaluate (public test and own lab attacks separately)
+- [ ] Cut false alarms on normal traffic (more benign data), retrain and re-test
 - [ ] Review wrong answers, add more attack data, retrain as v2
 - [ ] Confirm whether the 9 Nov failed logins were my own wrong passwords
 
