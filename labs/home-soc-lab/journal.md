@@ -2,9 +2,13 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (19:50): The AI recognised the real lab scan: 20 of 20, with limits
+
+The model (never shown this capture) was tested on 20 groups made from my real SYN scan: valid JSON, verdict, category and review flag all 20/20. Limits: all 20 groups come from one scan, the test has attacks only (no normal traffic, so no false-alarm check), and a SYN scan is the easiest pattern. It shows the model carries over from the public data to my own lab for this attack type, nothing more. Details: [LAB_SYN_SCAN.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/LAB_SYN_SCAN.md). Next: SSH password-guessing and service scans, plus normal lab traffic as a false-alarm test.
+
 ## 2026-11-29 (18:20): Real SYN scan captured; Wireshark and Suricata both saw it
 
-Kali scanned my own Ubuntu server with `nmap -sS`. Wireshark on the Windows host saw nothing of it (it does not see VM-to-VM traffic), so I captured inside Ubuntu with tcpdump and opened the file in Wireshark: 1,000 connections to 1,000 different ports, none with data; port 22 answered and Kali hung up (a half-open scan). Suricata raised public-rule alerts (nmap OS detection probe, database, VNC and SSH port probes) and my own rule "LAB Possible SYN port scan" fired at 14:06:02 UTC. A new script turns a real capture into test examples for the AI (20 groups of 50 connections). The AI's answers on these real groups are not measured yet. Full write-up: [LAB_SYN_SCAN.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/LAB_SYN_SCAN.md).
+Kali scanned my own Ubuntu server with `nmap -sS`. Wireshark on the Windows host saw nothing of it (it does not see VM-to-VM traffic), so I captured inside Ubuntu with tcpdump and opened the file in Wireshark: 1,000 connections to 1,000 different ports, none with data; port 22 answered and Kali hung up (a half-open scan). Suricata raised public-rule alerts (nmap OS detection probe, database, VNC and SSH port probes) and my own rule "LAB Possible SYN port scan" fired at 14:06:02 UTC. A new script turns a real capture into test examples for the AI (20 groups of 50 connections). The AI's result on them is in the 19:50 entry above. Full write-up: [LAB_SYN_SCAN.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/LAB_SYN_SCAN.md).
 
 ## 2026-11-29 (17:15): Grouped connections fix most false alarms
 
