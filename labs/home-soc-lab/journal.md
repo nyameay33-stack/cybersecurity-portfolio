@@ -2,6 +2,10 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (late morning): Decision to train on public attack data
+
+I can only attack machines I own, and my lab has two of them, so it cannot show what real traffic looks like. New plan, written in [PUBLIC_DATA_PLAN.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/PUBLIC_DATA_PLAN.md): train the one model on public labeled datasets (CIC-IDS2017 first, UNSW-NB15 second), then run attacks myself in the lab and report accuracy on those separately as the honest real-world test. Then a Wireshark-documented practice session of real attacks in the lab: SYN scan, service scan, SSH password guessing. A 95% target is realistic on the public test set; on my own attacks it will start lower, and I will report both numbers.
+
 ## 2026-11-29 (midday): First fine-tuned model and first before/after result
 
 **Training (`py finetune.py`)**: Qwen2.5-1.5B-Instruct + LoRA (rank 16, learning rate 0.0002, 3 epochs, 144 training and 20 validation examples). Took 2.7 minutes on the RTX 5050, GPU memory peak 5.1 GB.
