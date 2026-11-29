@@ -34,13 +34,18 @@ How the lab itself was built is in [LAB_SETUP.md](README.md). This journal cover
 
 **10. Training software installed.** PyTorch 2.11.0+cu128 passes a real compute test on the RTX 5050 (`True`, capability (12, 0)). Installed transformers 5.24.1, peft 0.22.0 and accelerate 1.16.0 (Python 3.14). Transformers 5 renamed the model-loading option `torch_dtype` to `dtype`, so `finetune.py` and `evaluate.py` were updated. Not yet run end to end: the smoke test is next.
 
+**11. Fine-tuning smoke test passed (first run on the laptop).** `py finetune.py --smoke` downloaded Qwen2.5-1.5B-Instruct (about 3 GB), loaded it on the RTX 5050 in bfloat16, attached the LoRA adapter (18,464,768 trainable parameters, 1.18% of 1,562,179,072) and trained 1 step on 8 examples: train loss 1.3752, validation loss 1.2912, GPU memory peak 4.7 GB of 8 GB, about 0.1 minutes. The adapter saved to `model/my_ai_lora`. This only proves the pipeline works; the numbers mean nothing yet. A harmless Hugging Face warning about symlinks on Windows and a deprecation warning for `gradient_checkpointing_enable` appeared.
+
+**Next:** the real run (`py finetune.py`: 3 epochs over the 144 training examples), then `py evaluate.py --base` and `py evaluate.py` to compare the untuned and tuned model on the held-out test examples.
+
 **Open**
 - [x] Custom-rule test: alert raised on the Kali scan
 - [x] Real alert saved and the dataset uses the real Suricata format
 - [ ] Run `nmap -sV -A` and an SSH password-guessing test, then label the alerts
 - [ ] Set Kali's time zone to match the others
 - [x] GPU checked (RTX 5050, 8 GB)
-- [ ] Install CUDA PyTorch, run the smoke test, then the real fine-tune
+- [x] CUDA PyTorch installed, smoke test passed
+- [ ] Real fine-tune and before/after evaluation
 - [ ] Confirm whether the 9 Nov failed logins were my own wrong passwords
 
 ## 2026-11-28 (late night, part 2): Fine-tuning scripts written
