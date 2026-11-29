@@ -30,12 +30,15 @@ How the lab itself was built is in [LAB_SETUP.md](README.md). This journal cover
 - `SURICATA HTTP invalid content length field in request` (05:35:04 UTC): a malformed web request from nmap's scripts, flagged by Suricata's own decoder.
 - **Comparison:** the quiet SYN scan needed my custom rule, the noisy scan was caught by default rules. Both are labeled attacks (reconnaissance) for the dataset. Next: save these two alerts in full and add them as real examples.
 
+**9. GPU confirmed.** `nvidia-smi` reports an **NVIDIA GeForce RTX 5050 Laptop GPU, 8151 MiB, driver 616.56**, with 696 MiB in use by Windows and apps. It is a new Blackwell card, so PyTorch must be a CUDA 12.8+ build (`cu128`). My first guide said `cu124`, which would not have worked; fixed in `docs/FINETUNE.md`, with a real GPU compute test in step 2. 8 GB is still enough for LoRA on a 1.5B model.
+
 **Open**
 - [x] Custom-rule test: alert raised on the Kali scan
 - [x] Real alert saved and the dataset uses the real Suricata format
 - [ ] Run `nmap -sV -A` and an SSH password-guessing test, then label the alerts
 - [ ] Set Kali's time zone to match the others
-- [ ] `nvidia-smi` output, then run the fine-tune
+- [x] GPU checked (RTX 5050, 8 GB)
+- [ ] Install CUDA PyTorch, run the smoke test, then the real fine-tune
 - [ ] Confirm whether the 9 Nov failed logins were my own wrong passwords
 
 ## 2026-11-28 (late night, part 2): Fine-tuning scripts written
