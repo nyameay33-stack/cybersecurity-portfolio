@@ -25,6 +25,11 @@ How the lab itself was built is in [LAB_SETUP.md](README.md). This journal cover
 
 **7. Dataset version 2.** Copied the real alert to my laptop (`data/raw/scan_alert.json`, lab IPs only) and rebuilt the dataset (188 examples). The Suricata prompt layout now uses the real `eve.json` fields instead of my earlier guess, the synthetic port-scan examples use it too, and two real Suricata alerts were added: the Kali port scan (suspicious, network_scan) and the Kali DHCP hostname alert (normal, informational).
 
+**8. Service scan from Kali.** `nmap -sV -A 192.168.56.10` (service and OS detection with scripts). Built-in Suricata rules caught this noisier scan, from source 192.168.56.101:
+- `ET SCAN Potential SSH Scan OUTBOUND` (05:34:58 UTC): nmap probing the SSH service. "OUTBOUND" is only the rule's wording, because Kali sits inside HOME_NET.
+- `SURICATA HTTP invalid content length field in request` (05:35:04 UTC): a malformed web request from nmap's scripts, flagged by Suricata's own decoder.
+- **Comparison:** the quiet SYN scan needed my custom rule, the noisy scan was caught by default rules. Both are labeled attacks (reconnaissance) for the dataset. Next: save these two alerts in full and add them as real examples.
+
 **Open**
 - [x] Custom-rule test: alert raised on the Kali scan
 - [x] Real alert saved and the dataset uses the real Suricata format
