@@ -32,6 +32,8 @@ How the lab itself was built is in [LAB_SETUP.md](README.md). This journal cover
 
 **9. GPU confirmed.** `nvidia-smi` reports an **NVIDIA GeForce RTX 5050 Laptop GPU, 8151 MiB, driver 616.56**, with 696 MiB in use by Windows and apps. It is a new Blackwell card, so PyTorch must be a CUDA 12.8+ build (`cu128`). My first guide said `cu124`, which would not have worked; fixed in `docs/FINETUNE.md`, with a real GPU compute test in step 2. 8 GB is still enough for LoRA on a 1.5B model.
 
+**10. Training software installed.** PyTorch 2.11.0+cu128 passes a real compute test on the RTX 5050 (`True`, capability (12, 0)). Installed transformers 5.24.1, peft 0.22.0 and accelerate 1.16.0 (Python 3.14). Transformers 5 renamed the model-loading option `torch_dtype` to `dtype`, so `finetune.py` and `evaluate.py` were updated. Not yet run end to end: the smoke test is next.
+
 **Open**
 - [x] Custom-rule test: alert raised on the Kali scan
 - [x] Real alert saved and the dataset uses the real Suricata format
