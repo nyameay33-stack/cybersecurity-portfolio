@@ -2,6 +2,10 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (18:20): Real SYN scan captured; Wireshark and Suricata both saw it
+
+Kali scanned my own Ubuntu server with `nmap -sS`. Wireshark on the Windows host saw nothing of it (it does not see VM-to-VM traffic), so I captured inside Ubuntu with tcpdump and opened the file in Wireshark: 1,000 connections to 1,000 different ports, none with data; port 22 answered and Kali hung up (a half-open scan). Suricata raised public-rule alerts (nmap OS detection probe, database, VNC and SSH port probes) and my own rule "LAB Possible SYN port scan" fired at 14:06:02 UTC. A new script turns a real capture into test examples for the AI (20 groups of 50 connections). The AI's answers on these real groups are not measured yet. Full write-up: [LAB_SYN_SCAN.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/LAB_SYN_SCAN.md).
+
 ## 2026-11-29 (17:15): Grouped connections fix most false alarms
 
 **Fix.** The single-flow files could not show context, so I switched to the larger `GeneratedLabelledFlows` files (they have source address and time) and wrote `make_window_dataset.py`: one example = 50 connections in a row from one source address, described by counts (connections, different destinations and ports, share with no data, average length, flags). Addresses are hidden so the model learns behaviour, not the dataset's attacker addresses. My first version grouped by minute and gave too few attack examples (a port scan lasts only a few minutes); grouping by 50 connections fixed that. My earlier choice of the single-flow `MachineLearningCSV` file as the first download was a mistake: I knew it had no addresses or times and should have sent you to this file first.
