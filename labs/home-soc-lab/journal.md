@@ -2,6 +2,17 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (16:10): Why normal traffic is flagged: the flows really look alike
+
+Read the 110 wrong answers from the second public run (89 of them are normal flows). What the model got wrong:
+- 49 normal flows called `port_scan`: tiny flows of 2 packets and 0 bytes. A PortScan flow in this dataset looks exactly the same, so one flow on its own cannot tell them apart.
+- 23 normal flows called `dos` and 7 `web_attack`: ordinary short HTTP requests on port 80 that resemble the HULK web flood.
+- Attack mix-ups are inside the same family (web brute force / XSS / SQL injection called `dos`), and 7 botnet flows called `port_scan`.
+
+**Conclusion:** this is a limit of the input, not of the training. The `MachineLearningCSV` files describe each flow alone, with no addresses or time, so "one source touched 500 ports in 5 seconds" (what makes a real scan obvious, and what my Suricata and Wazuh windows already capture) cannot be seen. More normal examples cannot fix that.
+
+**Options:** (A) use the larger `GeneratedLabelledFlows` files, which include source address and time, and build windowed examples ("this source made N connections to M ports in 10 seconds") so the model sees context; (B) keep the current model as a triage tool that errs towards "review". Plan: A, after the lab attack session.
+
 ## 2026-11-29 (15:30): Retrained with more normal traffic: attacks still caught, false alarms not fixed
 
 Retrained (34.0 minutes, train loss 0.0100, validation loss 0.0113) with 600 normal-traffic training examples instead of 80, then re-tested on a bigger public test set (598 flows, 300 of them normal). Reports: [EVALUATION_public2.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_public2.md), [EVALUATION_own2.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_own2.md).
