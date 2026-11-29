@@ -2,6 +2,19 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (15:30): Retrained with more normal traffic: attacks still caught, false alarms not fixed
+
+Retrained (34.0 minutes, train loss 0.0100, validation loss 0.0113) with 600 normal-traffic training examples instead of 80, then re-tested on a bigger public test set (598 flows, 300 of them normal). Reports: [EVALUATION_public2.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_public2.md), [EVALUATION_own2.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_own2.md).
+
+| Test | Result |
+|---|---|
+| Public, attacks | every attack type still gets the right verdict (botnet 96%) |
+| Public, normal traffic | **70% correct (210 of 300)**, was 73% on only 26. More normal data did not fix it |
+| DDoS category | 4% to 100% after merging DDoS into `dos` |
+| Own lab test | verdict 79% to **88%**, review flag 83% to **96%**; harmless package-install bursts 0/3 to 3/3 |
+
+**Conclusion:** the model reliably catches attacks but wrongly flags about 30% of normal flows. Adding examples alone does not solve it. Next step is to read the wrong answers (`evaluate.py` now saves them to `data/finetune/errors*.jsonl`) and find out which normal flows it confuses, then decide: better flow features, a small classifier feeding a score into the prompt (fallback from the plan), or both.
+
 ## 2026-11-29 (afternoon): First model trained on public + own data
 
 **Training (mixed, still one model):** `py finetune.py --train train.jsonl public_train.jsonl --val val.jsonl public_val.jsonl`. About 1,000 training examples (own 144 + CIC-IDS2017 flows, 80 per attack type, 80 benign), 3 epochs, 21.9 minutes, GPU memory peak 5.1 GB. Train loss 0.0183, validation loss 0.0167. Reports: [EVALUATION_public.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_public.md) and [EVALUATION_own.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_own.md).
