@@ -2,6 +2,35 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (11:00): CIC-IDS2017 downloaded, converter written
+
+Downloaded `MachineLearningCSV` (8 day-by-day CSV files, about 1 GB, from the official Canadian Institute for Cybersecurity page) to the laptop's Downloads folder. It stays out of the project folder and out of Git. Windows saved it inside a folder named `MachineLearningCSV.md5`; the name is odd but all 8 files are inside, so I skipped the checksum.
+
+**What is in it (my own count over all 8 files):**
+
+| Label | Flows | Label | Flows |
+|---|---|---|---|
+| BENIGN | 2,273,097 | DoS slowloris | 5,796 |
+| DoS Hulk | 231,073 | DoS Slowhttptest | 5,499 |
+| PortScan | 158,930 | Bot | 1,966 |
+| DDoS | 128,027 | Web Attack Brute Force | 1,507 |
+| DoS GoldenEye | 10,293 | Web Attack XSS | 652 |
+| FTP-Patator | 7,938 | Infiltration | 36 |
+| SSH-Patator | 5,897 | Web Attack Sql Injection | 21 |
+| | | Heartbleed | 11 |
+
+Very unbalanced (80% benign, some attacks have only a handful of flows), so the converter samples a fixed number per label instead of using everything.
+
+**New script `make_public_dataset.py`.** Reads the CSVs one row at a time, turns each flow into a plain-text description (destination port, duration, packets and bytes each way, rates, TCP flag counts, window sizes) with the label hidden, and writes the answer in the same JSON format as the rest of the project. Verdict and category come from the dataset label. Output: `data/finetune/public_train.jsonl`, `public_val.jsonl`, `public_test.jsonl` (gitignored). Tested on fake data first; not yet run on the real files.
+
+**Honest limits written into the script:** neighbouring flows in a file are near-copies, so the split is done in blocks of 100 rows rather than row by row, which still scores easier than a new network. This file has no IP addresses or timestamps. The summaries and fix steps per attack type are hand-written by me, not taken from the dataset. The flow description is a different format from my Wazuh and Suricata prompts, so the model is learning several input types; the lab-attack test later will show how well it carries over.
+
+**`finetune.py` and `evaluate.py` updated.** `finetune.py --train a.jsonl b.jsonl` mixes own lab data and public data into the one model. `evaluate.py --test file --tag name` writes a separate report (for example `EVALUATION_public.md`) so public-test and own-lab results are never mixed.
+
+**Credit:** Sharafaldin, Habibi Lashkari, Ghorbani, "Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization", ICISSP 2018.
+
+**Next:** run the converter on the laptop, train on own + public data, evaluate on the public test set and report per attack type (recall and false positives), then the Wireshark-documented lab attacks at 4 PM.
+
 ## 2026-11-29 (late morning): Decision to train on public attack data
 
 I can only attack machines I own, and my lab has two of them, so it cannot show what real traffic looks like. New plan, written in [PUBLIC_DATA_PLAN.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/PUBLIC_DATA_PLAN.md): train the one model on public labeled datasets (CIC-IDS2017 first, UNSW-NB15 second), then run attacks myself in the lab and report accuracy on those separately as the honest real-world test. Then a Wireshark-documented practice session of real attacks in the lab: SYN scan, service scan, SSH password guessing. A 95% target is realistic on the public test set; on my own attacks it will start lower, and I will report both numbers.
@@ -82,6 +111,8 @@ Both losses fell every epoch and validation tracked training, so there is no sig
 - [x] GPU checked (RTX 5050, 8 GB)
 - [x] CUDA PyTorch installed, smoke test passed
 - [x] Real fine-tune and before/after evaluation (v1)
+- [x] CIC-IDS2017 downloaded and converter written
+- [ ] Run the converter, train on own + public data, evaluate (public test and own lab attacks separately)
 - [ ] Review wrong answers, add more attack data, retrain as v2
 - [ ] Confirm whether the 9 Nov failed logins were my own wrong passwords
 
