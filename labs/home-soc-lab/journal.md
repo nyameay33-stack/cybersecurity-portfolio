@@ -2,6 +2,26 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (17:15): Grouped connections fix most false alarms
+
+**Fix.** The single-flow files could not show context, so I switched to the larger `GeneratedLabelledFlows` files (they have source address and time) and wrote `make_window_dataset.py`: one example = 50 connections in a row from one source address, described by counts (connections, different destinations and ports, share with no data, average length, flags). Addresses are hidden so the model learns behaviour, not the dataset's attacker addresses. My first version grouped by minute and gave too few attack examples (a port scan lasts only a few minutes); grouping by 50 connections fixed that. My earlier choice of the single-flow `MachineLearningCSV` file as the first download was a mistake: I knew it had no addresses or times and should have sent you to this file first.
+
+**Training.** Own lab data 144 + window data 1,298 = 1,442 training examples, 147 validation, 3 epochs. Validation loss 0.0383, 0.0117, 0.0082. Still one model (one adapter).
+
+| Test | Result |
+|---|---|
+| Grouped public test (492 groups): attacks | **100% correct verdict** for port scan, SSH and FTP brute force, DoS (all four kinds), DDoS |
+| Same test: normal traffic (300 groups) | **88%**, up from 70% with single flows |
+| Own lab test (24 examples) | verdict **96%**, review flag **96%**, category 88% (v1: 67%, 79%, 83%) |
+
+Reports: [EVALUATION_window.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_window.md), [EVALUATION_own3.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_own3.md).
+
+**Still wrong:** 41 answers out of 492 (36 are normal traffic flagged as attacks: 19 as port scan, 11 as botnet, 7 as DoS). The typical case is one source talking to one server on 50 different high ports with real data going both ways (for example passive file transfers). A real scan carries no data, so more examples of this normal pattern should fix it.
+
+**Limits.** Botnet, web attacks, Heartbleed and infiltration are too rare to be in the test split, so there is no honest score for them yet. The test set is still easier than a brand-new network: all of it comes from one lab network and one week. The real test is my own lab attacks (Wireshark session, next).
+
+**Next:** lab attack session with Wireshark (SYN scan, service scan, SSH guessing), feed those real alerts back as examples, then re-test.
+
 ## 2026-11-29 (16:10): Why normal traffic is flagged: the flows really look alike
 
 Read the 110 wrong answers from the second public run (89 of them are normal flows). What the model got wrong:
@@ -159,7 +179,8 @@ Both losses fell every epoch and validation tracked training, so there is no sig
 - [x] Real fine-tune and before/after evaluation (v1)
 - [x] CIC-IDS2017 downloaded and converter written
 - [x] Run the converter, train on own + public data, evaluate (public test and own lab attacks separately)
-- [ ] Cut false alarms on normal traffic (more benign data), retrain and re-test
+- [x] Cut false alarms on normal traffic: grouped connections (normal 70% to 88%, attacks 100%)
+- [ ] Lab attack session with Wireshark, add real examples, re-test
 - [ ] Review wrong answers, add more attack data, retrain as v2
 - [ ] Confirm whether the 9 Nov failed logins were my own wrong passwords
 
