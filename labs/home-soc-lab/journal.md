@@ -2,6 +2,38 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-11-29 (midday): First fine-tuned model and first before/after result
+
+**Training (`py finetune.py`)**: Qwen2.5-1.5B-Instruct + LoRA (rank 16, learning rate 0.0002, 3 epochs, 144 training and 20 validation examples). Took 2.7 minutes on the RTX 5050, GPU memory peak 5.1 GB.
+
+| Epoch | Train loss | Validation loss |
+|---|---|---|
+| 1 | 1.081 | 0.686 |
+| 2 | 0.453 | 0.262 |
+| 3 | 0.237 | 0.190 |
+
+Both losses fell every epoch and validation tracked training, so there is no sign of memorising yet. Adapter saved to `model/my_ai_lora` (about 74 MB, kept local).
+
+**Evaluation on 24 held-out test examples** ([untuned](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION_BASE.md), [tuned](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/EVALUATION.md)):
+
+| Measure | Untuned Qwen | My fine-tuned model |
+|---|---|---|
+| Valid JSON | 100% | 100% |
+| Verdict correct (normal / review / suspicious) | 29% | **67%** |
+| Category correct | 25% | **83%** |
+| "Needs human review" flag correct | 46% | **79%** |
+
+**What this shows:** training moved the model from guessing to mostly right on this lab's alert types. Perfect on `real_window` (7 of 7), `new_user_sudo` and `ssh_bruteforce_fail`.
+
+**What it does not show (honest limits)**
+- Only 24 test examples, 1 to 3 per group, so each wrong answer moves a number a lot.
+- `real_window` labels were produced by simple rules over the same features that appear in the prompt, so a high score there partly means "it learned my rules".
+- Synthetic test examples are variations of the same templates as training, so they flatter the model.
+- Still wrong: `package_burst_benign` verdict (0 of 3: category right, but verdict and review flag wrong), `agent_stopped` verdict, `sudo_failures` verdict, and the one `real_suricata` test example (verdict).
+- Smoke-test loss numbers earlier were only a pipeline check.
+
+**Next:** read the wrong answers one by one (fix labels or add examples), add SSH brute-force data that goes through Wazuh and Suricata, retrain as version 2 and compare against these numbers.
+
 ## 2026-11-29 (morning): Updates, first Kali scan and getting Suricata to alert
 
 **1. Updated both VMs.** Took VirtualBox snapshots first (`before-update-29nov`). Wazuh packages were put on hold (`apt-mark hold`) so an upgrade cannot break the version match between manager, indexer, dashboard and filebeat.
@@ -45,7 +77,8 @@ How the lab itself was built is in [LAB_SETUP.md](README.md). This journal cover
 - [ ] Set Kali's time zone to match the others
 - [x] GPU checked (RTX 5050, 8 GB)
 - [x] CUDA PyTorch installed, smoke test passed
-- [ ] Real fine-tune and before/after evaluation
+- [x] Real fine-tune and before/after evaluation (v1)
+- [ ] Review wrong answers, add more attack data, retrain as v2
 - [ ] Confirm whether the 9 Nov failed logins were my own wrong passwords
 
 ## 2026-11-28 (late night, part 2): Fine-tuning scripts written
