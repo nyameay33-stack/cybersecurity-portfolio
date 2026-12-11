@@ -10,6 +10,7 @@ A Windows laptop runs VirtualBox. Inside it:
 | Machine | Role | Tools |
 |---|---|---|
 | ubuntu-soc-server | Monitoring server | Ubuntu Server 24.04, Wazuh 4.14 (manager, indexer, dashboard on one VM) |
+| ubuntu-soc-server | Dashboards and visualization | Grafana 13.4.0 |
 | Kali Linux | Test and attack machine, used only against my own lab | Kali 2026.3 |
 | Still to document | Log search and dashboards | Splunk |
 | Still to document | Network monitoring of my own network | Suricata |
@@ -39,7 +40,19 @@ Still to document: add a network diagram (draw.io) showing how the machines conn
 ## 5. Kali Linux
 - Still to document: what I use it for (for example scans or login tests against my own lab only).
 
-## 6. Tests and what the tools showed
+## 6. Grafana (dashboards)
+- Installed on `ubuntu-soc-server` on 12 Dec 2026, via the official apt repo: Grafana 13.4.0, running as a systemd service (`grafana-server`), enabled on boot.
+- Added the Wazuh indexer (OpenSearch) as a data source, using Grafana's "Elasticsearch" data source type (OpenSearch is Elasticsearch-compatible). Connected over `https://localhost:9200` with Basic authentication and "Skip TLS certificate validation" (self-signed cert). Index name `wazuh-alerts-*`, with no fixed daily index pattern.
+- Grafana shows a harmless warning when querying ("Support for Elasticsearch versions after their end-of-life was removed..."). This is because the plugin checks the reported version string and does not recognize Wazuh's OpenSearch backend as a known Elasticsearch release — the data itself is correct.
+- Built a "Home SOC Lab" dashboard with five panels:
+  - **Alerts Over Time** — alert count over time
+  - **Top Alert Rules** — the most frequent rule descriptions, as a table
+  - **Alerts by Severity** — alert counts grouped by `rule.level`
+  - **Alerts by Agents** — alert counts grouped by `agent.name`, showing which machine is generating the most alerts
+  - **Recent Alerts** — a raw table of the latest individual alerts (timestamp, agent, rule description, level)
+- Opens from my laptop at the VM's host-only address on port 3000 (same VirtualBox host-only network as the Wazuh dashboard).
+
+## 7. Tests and what the tools showed
 | What I did | Which alert appeared |
 |---|---|
 | Ran `sudo` on the Ubuntu server | Rule 5402, Successful sudo to ROOT (MITRE T1548.003) |
@@ -47,8 +60,12 @@ Still to document: add a network diagram (draw.io) showing how the machines conn
 | Logged in over SSH | Rule 5715, sshd authentication success |
 | Suricata and Splunk tests | Still to document |
 
-## 7. Problems and fixes
+## 8. Problems and fixes
 See the troubleshooting table in [journal.md](journal.md).
 
 ## Screenshots
-Still to document: add screenshots to `docs/images/`. Hide passwords and any public IP addresses first.
+IP addresses and any passwords are hidden before anything goes in here.
+
+![Grafana dashboard: Alerts Over Time, Top Alert Rules, Alerts by Severity, Alerts by Agents](../../docs/images/grafana_dashboard_overview.jpg)
+
+![Grafana Recent Alerts panel showing timestamp, agent, rule description and severity level](../../docs/images/grafana_recent_alerts.jpg)

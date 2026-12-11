@@ -2,6 +2,39 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-12 (01:30-03:05): Added Grafana dashboards, and a VirtualBox keyboard bug worked around with VS Code Remote-SSH
+
+### What I did
+1. Hit an intermittent problem first: the Ubuntu VM's console would stop responding to the keyboard. Ruled out a full VM hang (mouse still worked) and decided not to switch hypervisors — instead connected VS Code to the VM over SSH (already installed) and did everything from there, which sidesteps the GUI console entirely.
+2. Installed Grafana 13.4.0 on `ubuntu-soc-server` from the official apt repo, enabled and started the `grafana-server` service.
+3. Hit a dead end opening the dashboard from the browser (`ERR_CONNECTION_REFUSED`). Checked Grafana was actually listening (`ss -tlnp`) and that the firewall was not blocking it (`ufw status`: inactive) — both fine. A plain `ping` from the real Windows host (not from inside the VM over SSH, which only pings itself) confirmed the network path was fine, so the refused connection was likely a timing or browser-cache fluke; it worked on retry.
+4. Added the Wazuh indexer (OpenSearch) as a Grafana data source (type "Elasticsearch", since OpenSearch is Elasticsearch-compatible), with Basic auth and TLS verification skipped for the self-signed certificate. Hit an "invalid index pattern" warning caused by combining a wildcard index name with a fixed "Daily" pattern — fixed by setting Pattern to "No pattern" and keeping the wildcard index name.
+5. Confirmed real Wazuh alert data flows into Grafana (a genuine spike of alert activity showed up in Explore).
+6. Built a "Home SOC Lab" dashboard with five panels: Alerts Over Time, Top Alert Rules, Alerts by Severity, Alerts by Agents, and Recent Alerts (see [README.md](README.md) section 6 for details).
+
+### Findings
+- `ubuntu-soc-server` is generating far more alerts than the other agents (228 vs 171 for `windows-laptop` and 2 for `kali-soc-agent` in a 6-hour window) — mostly routine package-management and service-state noise (Dpkg half-configured, service startup changes), not anything suspicious.
+- Nearly everything sits at severity level 3 (193 out of roughly 228 alerts), with one `windows-laptop` entry at level 5. No level 12+ activity, consistent with what the Wazuh baseline already showed.
+- A bar chart cannot plot a numeric field like `rule.level` directly ("Bar charts require a string or time field") — a bar gauge handles it fine instead.
+
+### Lessons learned
+- When a VM's GUI stops responding to input, it is worth checking whether the problem is input capture (clicks still land, keyboard doesn't) before assuming the VM itself is broken — SSH access sidesteps the whole class of problem.
+- A connection-refused error right after starting a new service is not always a real networking problem; confirming the service is actually listening, then confirming the network path independently, narrows it down fast.
+- OpenSearch (Wazuh's backend) works with Grafana's Elasticsearch data source but is not reported as a recognized Elasticsearch version, so Grafana shows a permanent but harmless version warning.
+
+### Troubleshooting log
+| Problem | Cause | Fix |
+|---|---|---|
+| Ubuntu VM keyboard stopped responding in the VirtualBox console | VirtualBox input-focus capture issue (mouse still worked) | Connected with VS Code Remote-SSH instead of using the GUI console |
+| Browser showed `ERR_CONNECTION_REFUSED` for the Grafana URL | Grafana was listening fine; likely tried before fully started, or a stale browser cache | Confirmed with `ss -tlnp` and `ufw status`, confirmed network path with `ping` from the real Windows host, then retried the page |
+| Grafana data source showed "Invalid index pattern wazuh-alerts-*" | Combined a wildcard index name with a fixed "Daily" pattern | Set Pattern to "No pattern", kept the wildcard index name |
+| Bar chart panel failed with "Bar charts require a string or time field" | `rule.level` is numeric, not text or time | Used Bar gauge instead |
+
+### Next steps
+- [ ] Add a network diagram and fill in the still-undocumented Splunk and Suricata sections
+- [ ] Start the Week 1 network scanning and recon lab, watching Wazuh/Suricata/Grafana live
+- [ ] Revisit the minor sshd-auth-success category regression from the last fine-tune (rule 5715, labeled `session` instead of `auth_success`) if it recurs
+
 ## 2026-11-29 (22:10): Real service/OS scan (nmap -sV -A): the AI's weakest real result so far, and why
 
 Ran a deeper nmap scan (`-sV -A`) from Kali against my own Ubuntu server. It found OpenSSH on 22 and the Wazuh dashboard on 443 (identified from an `osd-name` response header), then did OS fingerprinting and a traceroute. Key finding: this kind of scan first runs a full ~1000-port scan before probing the ports it found open, so most of the capture still looks like a plain port scan. The AI's result on 24 real groups: verdict 88%, category 79%, review flag 88% — its weakest real-lab result so far, reported honestly. It missed the scan as "normal traffic" 3 times, and called it "SSH brute force" twice, because nmap's OS-detection repeatedly reconnects to the one open SSH port, which looks like password guessing. Suricata made the same mistake on its own (27 "SSH Scan OUTBOUND" alerts), so this is a genuine shared blind spot between rule-based and AI detection, not just a weakness in my model. Full write-up: [LAB_SERVICE_SCAN.md](https://github.com/nyameay33-stack/blue-team-ai-lab/blob/main/docs/LAB_SERVICE_SCAN.md).
