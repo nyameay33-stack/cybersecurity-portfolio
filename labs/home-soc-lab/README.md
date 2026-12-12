@@ -90,9 +90,25 @@ Ran a full sweep of nmap scan types from Kali against the Ubuntu server (host-on
 - **Wireshark confirmed the textbook half-open scan behaviour**: filtering the `-sS` capture to port 22 showed exactly SYN → SYN,ACK → RST, with nmap never sending the final ACK — unlike a full TCP connect scan, which completes the handshake before tearing down.
 - **Suricata (network-level) and Wazuh (host-level) told two different stories about the same UDP scan**: Suricata kept flagging the alert batches "review" because it watches the wire directly and the traffic pattern looked anomalous, while Wazuh mostly stayed "normal" since a UDP scan barely touches anything host-level (no logins, no new processes). Neither tool alone would have given the full picture — a concrete demonstration of why host-based and network-based monitoring both matter.
 
+### Real alert evidence (redacted)
+Raw Suricata alert confirming the `-A` scan's NSE HTTP scripts hitting Grafana, identified purely from the Nmap Scripting Engine's own User-Agent string:
+```json
+{"timestamp":"2026-12-12T08:09:55+0000","event_type":"alert","src_ip":"<kali-lab-ip>","src_port":43902,"dest_ip":"<server-lab-ip>","dest_port":3000,"proto":"TCP","alert":{"signature_id":2009358,"signature":"ET SCAN Nmap Scripting Engine User-Agent Detected (Nmap Scripting Engine)","category":"Web Application Attack","severity":1},"http":{"hostname":"<server-lab-ip>","http_port":3000,"url":"/nmaplowercheck1797062994","http_user_agent":"Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)","http_method":"GET","status":302}}
+```
+
+A genuine false positive from the same lab network: the custom "LAB Possible SYN port scan" rule firing on routine traffic from my own laptop, not an attacker — this is my feed-watcher script's normal 2-minute SSH poll, mistaken for a scan:
+```json
+{"timestamp":"2026-12-12T01:14:23+0000","event_type":"alert","src_ip":"<my-laptop-ip>","src_port":62629,"dest_ip":"<server-lab-ip>","dest_port":22,"proto":"TCP","alert":{"signature_id":1000001,"signature":"LAB Possible SYN port scan","category":"Attempted Information Leak","severity":2}}
+```
+Both are now training examples in Adwoa's dataset (see [journal.md](journal.md)), labeled `suspicious` and `normal` respectively — same rule family, opposite verdicts, depending on source and context.
+
 ## Screenshots
 IP addresses and any passwords are hidden before anything goes in here.
 
 ![Grafana dashboard: Alerts Over Time, Top Alert Rules, Alerts by Severity, Alerts by Agents](../../docs/images/grafana_dashboard_overview.jpg)
 
 ![Grafana Recent Alerts panel showing timestamp, agent, rule description and severity level](../../docs/images/grafana_recent_alerts.jpg)
+
+![Wireshark capture of the -sS SYN scan filtered to port 22: SYN, then SYN-ACK, then RST — nmap never completes the handshake](../../docs/images/recon_syn_scan_handshake.jpg)
+
+![Nmap -A OS detection result: no exact OS match, service info, and the single-hop traceroute](../../docs/images/recon_os_detection_result.jpg)
