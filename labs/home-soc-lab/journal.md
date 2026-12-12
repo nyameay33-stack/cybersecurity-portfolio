@@ -2,6 +2,40 @@
 
 How the lab itself was built is in [LAB_SETUP.md](README.md). This journal covers the AI project that sits on top of it.
 
+## 2026-12-12 (11:20-12:40): Full stack live, a real architecture fix, and the Week 1 nmap recon sweep
+
+### What I did
+1. Brought the whole stack up together for the first time — Wazuh, Grafana, Suricata and Adwoa all running at once — then started both feed-watcher scripts so live Wazuh and Suricata alerts reach Adwoa through her signed `/feed` endpoint.
+2. Caught a real architecture bug before it mattered: the Suricata feed-watcher was reading a Suricata install on the real Windows laptop's own network, not the lab's VirtualBox host-only network where Kali-to-Ubuntu traffic actually happens. VirtualBox's host-only/NAT networking is entirely virtual and never touches the physical adapter, so that watcher would never have seen a single lab scan. Fixed it by adding an `--ssh` mode to `feed_watcher.py` that pulls the VM's own `/var/log/suricata/eve.json` over the same SSH key the Wazuh watcher already uses, and added a dedicated `start_watchers_lab.bat` launcher (kept the original script untouched for non-lab, real-network use).
+3. Ran the full Week 1 nmap recon sweep against the Ubuntu server from Kali — `-sT`, `-sS`, `-sU`, `-sV`, `-O`, `-A` — with Wazuh, Suricata, Adwoa, Grafana and Wireshark (on Kali's own `eth1` host-only interface) all watching live. Full results table in [README.md](README.md) section 10.
+4. Compared the SYN scan's packet capture against the TCP connect scan's behaviour in Wireshark, filtered to port 22: SYN → SYN,ACK → RST, confirming nmap never sends the final ACK on a `-sS` scan.
+
+### Findings
+- Two genuine, reportable findings came out of routine recon: an **information disclosure** (the server's hostname leaks via an HTTP header and the TLS certificate's `commonName`), and a **certificate/hostname mismatch** (the TLS cert's Subject Alternative Name only covers `127.0.0.1`, not the real address the service is reached at).
+- **Suricata and Wazuh told two different stories about the same UDP scan.** Suricata (network-level) kept flagging the alert batches "review" because it watches the wire directly and the traffic pattern looked anomalous; Wazuh (host-level) mostly stayed "normal" since a UDP scan barely touches anything host-level — no logins, no new processes. Neither layer alone would have given the full picture.
+- The UDP scan took **~18.7 minutes** against **2.7 seconds** for the SYN scan — not a performance problem, but Linux's own ICMP "destination unreachable" rate-limiting throttling how fast nmap can confirm closed ports.
+- Adwoa handled a long, sustained scan window well (the UDP scan alone ran for ~19 minutes with alert batches arriving continuously), not just the short bursts she'd been tested on before.
+
+### Lessons learned
+- Any tool meant to watch lab traffic has to run inside the VM, or pull from it over SSH — never on the physical host's own network interface, even when that feels like the obvious place to point it.
+- UDP scanning's `open|filtered` ambiguity is a real property of the protocol (no handshake to confirm state), not a tooling gap.
+- An OS-fingerprint scan coming back "no exact match" is still a useful result, not a failed one — it tells you the target's TCP/IP stack doesn't match a known signature, which is itself worth recording.
+
+### Troubleshooting log
+| Problem | Cause | Fix |
+|---|---|---|
+| Suricata watcher was feeding Adwoa alerts from the real Windows home network | `feed_watcher.py` defaulted to a local Windows Suricata install, not the lab's VirtualBox network | Added an `--ssh` mode that pulls `/var/log/suricata/eve.json` from the lab VM itself, plus a separate `start_watchers_lab.bat` launcher |
+| `sudo wireshark &` suspended immediately (`suspended (tty input)`) | Backgrounding a command that still needs the terminal to prompt for the sudo password | Ran `sudo wireshark` in the foreground instead, without `&` |
+| Wireshark captured on `eth0` (NAT) at first, saw no lab traffic | Wrong interface selected | Selected `eth1`, the host-only adapter, instead |
+| Opened Windows's own Wireshark by mistake for a UDP-scan capture | Confused the Windows host's Wireshark with the one that needs to run inside the Kali VM | Closed it and reopened Wireshark inside the Kali VM on `eth1` |
+| `Win+Shift+S` did nothing while the Kali VM window had focus | VirtualBox captures keyboard input for the guest OS when its window is focused | Used VirtualBox's own **View → Take Screenshot** instead |
+
+### Next steps
+- [ ] Pull real alert JSON from this session's scans (Wazuh `alerts.json` and Suricata `eve.json`) and draft candidate training examples for Adwoa, for sign-off before adding to `train.jsonl`
+- [ ] Retrain Adwoa from scratch on the full combined dataset once new examples are approved
+- [ ] Try a phishing-email or account-takeover investigation scenario in the lab, to round out the portfolio beyond recon/scanning
+- [ ] Add a network diagram; Splunk section still undocumented
+
 ## 2026-12-12 (01:30-03:05): Added Grafana dashboards, and a VirtualBox keyboard bug worked around with VS Code Remote-SSH
 
 ### What I did
