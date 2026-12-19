@@ -9,7 +9,7 @@ Security professional with 10+ years of experience across Ghana and the UAE, tra
 - Experience in access control, CCTV monitoring, and incident reporting
 
 ## Training: Google Cybersecurity Professional Certificate (Coursera)
-Progress as of 29 November 2026: **4 of 9 courses completed, course 5 in progress.**
+Progress as of 19 December 2026: **5 of 9 courses completed, course 6 in progress.**
 
 | # | Course | Status |
 |---|---|---|
@@ -17,8 +17,8 @@ Progress as of 29 November 2026: **4 of 9 courses completed, course 5 in progres
 | 2 | Play It Safe: Manage Security Risks | Completed |
 | 3 | Connect and Protect: Networks and Network Security | Completed |
 | 4 | Tools of the Trade: Linux and SQL | Completed |
-| 5 | Assets, Threats, and Vulnerabilities | In progress (12%) |
-| 6 | Sound the Alarm: Detection and Response | Upcoming |
+| 5 | Assets, Threats, and Vulnerabilities | Completed |
+| 6 | Sound the Alarm: Detection and Response | In progress |
 | 7 | Automate Cybersecurity Tasks with Python | Upcoming |
 | 8 | Put It to Work: Prepare for Cybersecurity Jobs | Upcoming |
 | 9 | Accelerate Your Job Search with AI | Upcoming |
